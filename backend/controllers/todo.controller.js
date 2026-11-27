@@ -62,7 +62,9 @@ const TodoController = {
           return res.status(500);
         });
     } else {
-      return res.status(404);
+      // `res.status()` seul ne termine pas la requête : sans corps, le client
+      // reste suspendu jusqu'au timeout. On renvoie donc un JSON explicite.
+      return res.status(404).json({ message: 'Tâche introuvable !' });
     }
   },
   deleteTodo: (req, res) => {
