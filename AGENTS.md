@@ -28,7 +28,7 @@ n'est pas "finie".
 | ------------- | ----------------------------------------------------------------------- | ---------------------- |
 | Frontend      | Vue 3, TypeScript, Vite, Pinia, Vue Router, Tailwind CSS 4              | Vue 3.5 / Vite 6 / TS 5.5 |
 | UI            | Headless UI, Heroicons, Tiptap, vee-validate + Yup                      | —                      |
-| Tests front   | Vitest (unit), Cypress (e2e)                                            | Vitest 3 / Cypress 15  |
+| Tests front   | Vitest (unit), Cypress (e2e)                                            | Vitest 4 / Cypress 15  |
 | Backend       | Node.js, Express 4, CommonJS                                            | Node 20+ recommandé    |
 | Data          | Sequelize 6 + MySQL (prod/dev), SQLite `:memory:` (tests)               | MySQL `lts`            |
 | Auth          | JWT **RS256** + bcrypt                                                  | —                      |
@@ -225,7 +225,7 @@ push / PR
 | 1 | Install     | `npm ci` (`backend/`, `frontend/`)                                    | cache `~/.npm`                   |
 | 2 | Lint        | `npx eslint .` (`backend/`, `frontend/`) + `npx prettier --check src/` (`frontend/`) | 0 erreur ESLint                  |
 | 3 | Typecheck   | `npm run type-check` (`frontend/`)                                    | 0 erreur TS                      |
-| 4 | Tests back  | `npm run test:ci` (`backend/`)                                        | `coverage/cobertura-coverage.xml`|
+| 4 | Tests back  | `npm run test:ci` (`backend/`)                                        | `coverage/` en artefact `backend-coverage` (lcov + cobertura), seuil 75/50/60/75 |
 | 5 | Tests front | `npx vitest run` (`frontend/`)                                        | rapport Vitest                   |
 | 6 | Build front | `npm run build` (`frontend/`)                                         | `frontend/dist/`                 |
 | 7 | E2E         | `npm run e2e:run` (`frontend/`) + backend `npm run start:e2e`         | Cypress vidéos/screenshots       |
@@ -256,8 +256,12 @@ push / PR
 - **Tests backend sans service externe** : `NODE_ENV=test` bascule Sequelize sur SQLite
   `:memory:` → pas de conteneur MySQL à démarrer, tests rapides et déterministes. C'est un
   argument fort à mettre dans le rapport.
-- **Couverture en artefact** (`cobertura`) : preuve chiffrée, exploitable par GitHub/GitLab et
-  dans le rapport.
+- **Couverture en artefact + seuil** : `test:ci` publie `backend/coverage/` (`lcov.info`,
+  `cobertura-coverage.xml`, HTML) dans l'artefact `backend-coverage`. `coverageThreshold`
+  (75 % statements/lines, 50 % branches, 60 % fonctions ; mesuré aujourd'hui : 76,8 / 78,2 /
+  50,0 / 61,7) fait
+  échouer le job si la couverture régresse : c'est le cliquet anti-régression, et une preuve
+  chiffrée exploitable dans le rapport.
 - **E2E séparés** : lents et fragiles, ils valident le parcours utilisateur réel (login → todo),
   pas la peine de les relancer à chaque micro-commit → PR + `main`, ou nightly.
 - **Build avant E2E** : on teste le bundle de prod, pas le dev server (sources maps activées).
@@ -272,6 +276,7 @@ push / PR
 - Pas de secret dans le YAML, les logs ou le code : GitHub Secrets uniquement.
 - Un workflow = un fichier clair (`ci.yml`, `cd.yml`), `concurrency` pour annuler les runs
   obsolètes, `permissions` minimales.
+- avant de commencer une tache fait un npm audit dans les fichier backend et frontend et en cas de vulnérabilité High/critical corrige les sans me demander et commit la correction des vulnérabilité avec comme titre : "fix(deps): supprimer les vulnérabilités hautes et critiques du backend et frontend" et comme message "[le temp que la correction t'a pris][DONE]"
 
 ---
 
