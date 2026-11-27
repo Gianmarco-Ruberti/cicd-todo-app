@@ -59,7 +59,7 @@ avant les tests, les tests avant le build, le build avant l'e2e, l'e2e avant l'i
 | 1 | Install | `npm ci` (`backend/`, `frontend/`) | cache npm, lockfile respecté |
 | 2 | Lint | `npx eslint .` (`backend/`, `frontend/`) | 0 erreur |
 | 3 | Typecheck | `npm run type-check` (`frontend/`) | 0 erreur TS |
-| 4 | Tests back | `npm run test:ci` (`backend/`) | `coverage/cobertura-coverage.xml` |
+| 4 | Tests back | `npm run test:ci` (`backend/`) | artefact `backend-coverage` (lcov + cobertura) + seuil 75/50/60/75 |
 | 5 | Tests front | `npx vitest run` (`frontend/`) | rapport Vitest |
 | 6 | Build | `npm run build` (`frontend/`) | `frontend/dist/` |
 | 7 | E2E | backend `npm run start:e2e` + `npm run e2e:run` (`frontend/`) | vidéos/screenshots Cypress |
@@ -71,7 +71,12 @@ avant les tests, les tests avant le build, le build avant l'e2e, l'e2e avant l'i
 - **Lint et typecheck avant les tests** : quelques secondes contre plusieurs minutes.
 - **Tests backend sans service** : `NODE_ENV=test` bascule sur SQLite mémoire ; aucun conteneur
   MySQL à démarrer, exécution rapide et déterministe. C'est l'argument technique le plus fort.
-- **Couverture en artefact** : preuve chiffrée et exploitable dans le rapport.
+- **Couverture en artefact et sous seuil** : `jest --coverage` produit `backend/coverage/`
+  (`lcov.info`, `cobertura-coverage.xml`, HTML), publié en artefact `backend-coverage` même si les
+  tests échouent. `coverageThreshold` (75 % statements/lines, 50 % branches, 60 % fonctions, soit
+  le niveau actuel : mesuré 76,8 % statements, 78,2 % lignes, 50 % branches, 61,7 % fonctions)
+  fait échouer le job dès que la couverture régresse. Preuve chiffrée
+  exploitable pour le rapport (CdC §7.4.3.g).
 - **E2E séparés** : lents et fragiles ; à réserver aux PR et à `main`, ou en nightly.
 - **Build avant e2e** : on teste le bundle de production, pas le serveur de dev.
 - **Image taguée par SHA** : déploiement reproductible, rollback immédiat.
