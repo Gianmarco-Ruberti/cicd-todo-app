@@ -123,11 +123,35 @@ jobs:
           openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out config/keys/jwtRS256.key
           openssl rsa -pubout -in config/keys/jwtRS256.key -out config/keys/jwtRS256.key.pub
 
+      # `test:ci` = jest --coverage --ci --silent : pas de watch, pas de snapshot
+      # créé à la volée (--ci), sortie nettoyée.
+      # Le seuil de couverture (coverageThreshold dans backend/package.json :
+      # 75 % statements/lines, 50 % branches, 60 % fonctions) fait échouer ce job
+      # si la couverture régresse -> un test supprimé ou une route non testée
+      # casse la CI au lieu de passer inaperçu.
+      # Un échec ici = job rouge = PR non mergeable : c'est ce qui bloque le
+      # déploiement (cf. branch protection sur main, AGENTS.md §8.3).
       - name: Tests backend (couverture, SQLite en mémoire)
         working-directory: backend
         run: npm run test:ci
 
-  # 2b. Frontend : même chose, en parallèle du backend.
+      # `if: always()` : même quand les tests échouent, le rapport reste
+      # téléchargeable pour voir ce qui est passé à travers.
+      # Contenu de backend/coverage/ : lcov.info (format attendu par Codecov et
+      # la plupart des outils), cobertura-coverage.xml et le HTML navigable.
+      # Rétention courte : c'est une preuve de run, pas un livrable à archiver.
+      - name: Publier le rapport de couverture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend/coverage/
+          retention-days: 14
+          if-no-files-found: warn
+
+  # ---------------------------------------------------------------------------
+  # 2b. Frontend : mêmes principes que le backend, en parallèle de lui.
+  # ---------------------------------------------------------------------------
   Front:
     name: Frontend
     needs: install
