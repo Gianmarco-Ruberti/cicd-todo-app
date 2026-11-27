@@ -130,6 +130,36 @@ describe('User Controller', () => {
   });
 
   // ------------------------------------------------------
+  // ACCOUNT GONE (token still valid, user deleted)
+  // ------------------------------------------------------
+  it("GET /api/user → 404 quand le compte du token n'existe plus", async () => {
+    const user = await User.create({
+      email: uniqueEmail('gone'),
+      password: await bcrypt.hash('password123', 8)
+    });
+    const token = generateToken(user.id);
+    await user.destroy();
+
+    const res = await request(app).get('/api/user').set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(404);
+    expect(res.body.message).toBe('Utilisateur introuvable !');
+  });
+
+  it("PATCH /api/user → 404 quand le compte du token n'existe plus", async () => {
+    // Token signé pour un id qui n'existe pas en base.
+    const token = generateToken(999999);
+
+    const res = await request(app)
+      .patch('/api/user')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: 'Fantôme' });
+
+    expect(res.status).toBe(404);
+    expect(res.body.message).toBe('Utilisateur introuvable !');
+  });
+
+  // ------------------------------------------------------
   // Middleware behavior (optional but useful)
   // ------------------------------------------------------
   it('GET /api/user → 401 without token', async () => {

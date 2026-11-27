@@ -132,6 +132,33 @@ describe('Todo API (with auth middleware)', () => {
     expect(await Todo.findByPk(todo.id)).toBeNull();
   });
 
+  test("PATCH /api/todo/:id → 404 sur le todo d'un autre utilisateur", async () => {
+    const owner = await User.create({
+      email: 'owner@example.com',
+      password: await bcrypt.hash('pass', 8)
+    });
+    const intruder = await User.create({
+      email: 'intruder@example.com',
+      password: await bcrypt.hash('pass', 8)
+    });
+
+    const todo = await Todo.create({
+      text: 'Privé',
+      completed: false,
+      user_id: owner.id
+    });
+
+    const res = await request(app)
+      .patch(`/api/todo/${todo.id}`)
+      .set('Authorization', `Bearer ${generateToken(intruder.id)}`)
+      .send({ text: 'piraté' });
+
+    // Le controller filtre par user_id : le todo d'autrui est introuvable.
+    expect(res.status).toBe(404);
+    const db = await Todo.findByPk(todo.id);
+    expect(db.text).toBe('Privé');
+  });
+
   // Optional: 401/403 checks to cover the middleware behavior
   test('GET /api/todo → 401 without token', async () => {
     const res = await request(app).get('/api/todo');
