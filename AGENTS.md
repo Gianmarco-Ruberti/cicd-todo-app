@@ -143,7 +143,9 @@ toujours lancer depuis `backend/`. En CI, il faut **régénérer la paire** (voi
 | `npm run type-check` | `vue-tsc --noEmit`                                                |
 | `npm run test:unit`  | Vitest (watch). En CI : `npx vitest run`                          |
 | `npm run e2e:open`   | Cypress interactif (build dev sur :4173)                          |
-| `npm run e2e:run`    | Cypress headless, **navigateur Chrome**, build test sur :4173      |
+| `npm run e2e:serve`  | build test + preview sur :4173 (brique de `e2e:run`/`e2e:servers`)|
+| `npm run e2e:servers`| backend `start:e2e` (:3000) + preview (:4173), via `run-p`         |
+| `npm run e2e:run`    | Cypress headless, **navigateur Chrome**, build test sur :4173 (backend `start:e2e` déjà lancé sur :3000) |
 | `npm run lint`       | ESLint **avec `--fix`** (local seulement)                          |
 | `npm run format`     | Prettier write sur `src/`                                          |
 
@@ -228,7 +230,7 @@ push / PR
 | 4 | Tests back  | `npm run test:ci` (`backend/`)                                        | `coverage/` en artefact `backend-coverage` (lcov + cobertura), seuil 75/50/60/75 |
 | 5 | Tests front | `npx vitest run` (`frontend/`)                                        | rapport Vitest                   |
 | 6 | Build front | `npm run build` (`frontend/`)                                         | `frontend/dist/`                 |
-| 7 | E2E         | `npm run e2e:run` (`frontend/`) + backend `npm run start:e2e`         | Cypress vidéos/screenshots       |
+| 7 | E2E         | matrice `[chrome, firefox, edge]` ; `e2e:servers` (backend test + preview) puis `cypress run --browser <navigateur>` | artefact `cypress-<navigateur>` (captures + vidéos) si échec |
 | 8 | Image       | `docker build` + push GHCR                                            | tag = SHA court + `latest`       |
 | 9 | Deploy      | PM2 (`ecosystem.config.js`) ou conteneur, via SSH                     | healthcheck `/api/todo`          |
 
@@ -244,8 +246,12 @@ push / PR
    openssl rsa -pubout -in config/keys/jwtRS256.key -out config/keys/jwtRS256.key.pub
    ```
    (ou l'injecter depuis un secret GitHub si vous préférez).
-3. Cypress : `e2e:run` force `--browser chrome` → installer Chrome dans le runner
-   (`cypress-io/github-action` gère ça) ou passer par Electron en changeant le script.
+3. Cypress : le job `e2e` tourne en matrice `[chrome, firefox, edge]` ; les trois navigateurs
+   sont déjà installés sur `ubuntu-latest`. Le binaire Cypress (~200 Mo) n'est pas couvert par
+   `allowScripts` : le job `install` le télécharge avec `npx cypress install` et le met en cache
+   (`~/.cache/Cypress`), chaque job `e2e` le restaure. Les identifiants et URLs de test sont
+   injectables par `E2E_USER_EMAIL`, `E2E_USER_PASSWORD`, `E2E_BACKEND_URL`, `E2E_BASE_URL`
+   (valeurs de dev par défaut dans `frontend/cypress.config.ts`).
 4. Node : **épingler une version** (`actions/setup-node` + `.nvmrc`, Node 20 LTS). Il n'y a pas de
    `.nvmrc` aujourd'hui.
 
@@ -264,6 +270,9 @@ push / PR
   chiffrée exploitable dans le rapport.
 - **E2E séparés** : lents et fragiles, ils valident le parcours utilisateur réel (login → todo),
   pas la peine de les relancer à chaque micro-commit → PR + `main`, ou nightly.
+- **Matrice 3 navigateurs (chrome / firefox / edge)** : la même suite, trois moteurs. Un bug
+  propre à un navigateur est attrapé avant la mise en ligne, sans dupliquer les tests ; le
+  coût est de trois jobs parallèles, et `fail-fast: false` garde les trois résultats.
 - **Build avant E2E** : on teste le bundle de prod, pas le dev server (sources maps activées).
 - **Image Docker + tag par SHA** : déploiement reproductible et rollback trivial.
 - **Cache npm** : gain de temps réel sur chaque run.
@@ -315,7 +324,9 @@ Une tâche est finie quand :
    l'étape deploy.
 8. **Mongo + Redis non intégrés** (voir §2). Ne pas raconter dans le rapport que c'est fait.
 9. **Cypress** : `e2e:run` exige Chrome et un backend `NODE_ENV=test` déjà lancé, sinon les specs
-   tombent en timeout. Identifiants de test codés en dur dans `cypress.config.ts`.
+   tombent en timeout. `e2e:servers` démarre les deux (API :3000 + preview :4173). Les identifiants
+   de test par défaut sont dans `cypress.config.ts` mais surchargeables par variables
+   d'environnement (`E2E_USER_EMAIL`, `E2E_USER_PASSWORD`).
 10. **`.~lock.*` (LibreOffice)** traîne dans `Doc/` : à ignorer/ne pas committer.
 11. **Pas de `.github/workflows/`** : le pipeline est à créer. C'est LE travail du projet, pas un
     bonus de fin.
