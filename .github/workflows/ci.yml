@@ -1,9 +1,12 @@
 # CI/CD — audit → lint → tests → build → déploiement de l'environnement de test.
 #
-# Chaîne d'exécution (issue #5) :
-#   install ─┬─ Back  (audit, lint, tests)      ┐
-#            └─ Front (audit, lint)             ├─ build (bundle Vite) ─ deploy (main seulement)
-#                                              ┘
+# Chaîne d'exécution (issues #5 et #9) :
+#   install ─┬─ Back  (audit, lint, tests) ─┐
+#            └─ Front (audit, lint) ────────┴─ build ─ E2E (chrome/firefox/edge) ─ deploy (main seulement)
+#
+# L'E2E rejoue la même suite Cypress sur trois navigateurs, avec un backend
+# `NODE_ENV=test` (SQLite en mémoire) démarré par start-server-and-test.
+# Un seul échec de navigateur laisse le job rouge et bloque le déploiement.
 # `needs` garantit qu'aucune mise en ligne n'a lieu si une étape a échoué.
 #
 # Le job `deploy` ne tourne que sur un push vers main. Il rejoint le réseau
@@ -66,6 +69,21 @@ jobs:
       - name: Installer le frontend
         working-directory: frontend
         run: npm ci
+
+      # Le postinstall de Cypress est bloqué par npm (allowScripts) et le
+      # binaire (~200 Mo) vit dans ~/.cache/Cypress, pas dans node_modules :
+      # on l'installe explicitement ici, puis on le met en cache une fois pour
+      # toutes. Sans lui, chacun des trois jobs E2E le retéléchargerait.
+      # Clé indexée sur le lockfile : invalidée à chaque montée de version.
+      - name: Installer le binaire Cypress
+        working-directory: frontend
+        run: npx cypress install
+
+      - name: Mettre le binaire Cypress en cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
 
       # Chaque job tourne sur un runner neuf : on repasse les node_modules
       # via le cache, avec une clé basée sur les deux lockfiles.
@@ -223,10 +241,94 @@ jobs:
           path: frontend/dist
           retention-days: 1
 
-  # 4. Déploiement de l'environnement de test, sur push vers main uniquement.
+  # 4. E2E (issue #9) : la même suite Cypress sur Chrome, Firefox et Edge.
+  #    Chaque job démarre son propre backend `NODE_ENV=test` (SQLite en
+  #    mémoire) et le bundle de test (`vite build --mode test` + preview) via
+  #    start-server-and-test, attend que les deux répondent, puis lance Cypress.
+  #    `fail-fast: false` : les trois navigateurs vont au bout, on sait lequel
+  #    casse ; un seul job rouge suffit à bloquer le déploiement (`needs`).
+  e2e:
+    name: E2E (${{ matrix.browser }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox, edge]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Récupérer les node_modules installés
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            backend/node_modules
+            frontend/node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('backend/package-lock.json', 'frontend/package-lock.json') }}
+          fail-on-cache-miss: true
+
+      - name: Récupérer le binaire Cypress
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+
+      # Idempotent : vérifie le binaire restauré et le télécharge s'il manque
+      # (cache expiré, nouvelle version de Cypress).
+      - name: Installer Cypress
+        working-directory: frontend
+        run: npx cypress install
+
+      # Pré-requis du backend de test (AGENTS.md §8.1).
+      - name: Créer le .env de test
+        working-directory: backend
+        run: printf 'NODE_ENV=test\n' > .env
+
+      - name: Générer la paire de clés JWT
+        working-directory: backend
+        run: |
+          mkdir -p config/keys
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out config/keys/jwtRS256.key
+          openssl rsa -pubout -in config/keys/jwtRS256.key -out config/keys/jwtRS256.key.pub
+
+      # `e2e:servers` lance l'API (`NODE_ENV=test`, SQLite en mémoire, route
+      # `/test/reset`) et le preview du bundle de test ; les deux sont attendus
+      # avant Cypress (tcp:3000 = l'API répond même sans route racine, 4173 = le
+      # front est servi). Les identifiants viennent de l'environnement, pas du
+      # code (cf. frontend/cypress.config.ts).
+      - name: Cypress sur ${{ matrix.browser }}
+        working-directory: frontend
+        env:
+          E2E_USER_EMAIL: e2e-ci@example.com
+          E2E_USER_PASSWORD: E2eCiPassword123
+        run: npx start-server-and-test e2e:servers 'tcp:localhost:3000|http://localhost:4173' "npx cypress run --browser ${{ matrix.browser }} --e2e"
+
+      # Captures (échec) et vidéos laissées par Cypress : téléchargeables depuis
+      # l'onglet Artifacts du run, une par navigateur.
+      - name: Publier captures et vidéos Cypress
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-${{ matrix.browser }}
+          path: |
+            frontend/cypress/screenshots/
+            frontend/cypress/videos/
+          retention-days: 7
+          if-no-files-found: warn
+
+  # 5. Déploiement de l'environnement de test, sur push vers main uniquement.
+  #    `needs` inclut les trois jobs E2E : un navigateur rouge = pas de mise en
+  #    ligne, même si le bundle est prêt.
   deploy:
     name: Déploiement test
-    needs: build
+    needs: [build, e2e]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
