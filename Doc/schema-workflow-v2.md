@@ -14,7 +14,7 @@ flowchart TD
     EBack --> F["Build"]
     DFront --> F
 
-    F --> G["E2E Tests"]
+    F --> G["E2E Tests<br/>Chrome / Firefox / Edge"]
 
     G --> H["Staging deploy"]
 
@@ -22,4 +22,6 @@ flowchart TD
 
 - Trait plein : étape obligatoire.
 - Pointillé : action manuelle.
+- La même suite Cypress tourne sur Chrome, Firefox et Edge ; un seul échec suffit à bloquer
+  le déploiement.
 - La prod n'est jamais déployée automatiquement.
