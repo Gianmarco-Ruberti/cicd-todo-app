@@ -21,6 +21,15 @@ interface UserState {
   token: string;
 }
 
+// GET/PATCH /api/user renvoient l'utilisateur à plat (sans enveloppe `{ user }`),
+// contrairement au login : on accepte les deux formes pour ne pas perdre la
+// réponse quand l'API change de format.
+function unwrapUser(response: ResponseData | null): User | null {
+  if (!response) return null;
+  if (response.user) return response.user;
+  return response as unknown as User;
+}
+
 export const useUser = defineStore('user', {
   state: (): UserState => ({
     currentUser: null,
@@ -79,19 +88,15 @@ export const useUser = defineStore('user', {
     async updateUser(userForm: User) {
       if (this.currentUser) {
         const response: ResponseData = await updateCurrentUser(userForm);
-        if ('user' in response && response.user) {
-          this.currentUser = response.user as User;
-          
+        const user = unwrapUser(response);
+        if (user) {
+          this.currentUser = user;
         }
       }
     },
     async fetchUser() {
       const response = await fetchCurrentUser();
-      if (response === null) {
-        this.currentUser = null;
-      } else if ('user' in response && response.user) {
-        this.currentUser = response.user as User;
-      }
+      this.currentUser = unwrapUser(response as unknown as ResponseData);
     }
   },
   persist: {
