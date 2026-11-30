@@ -310,10 +310,13 @@ jobs:
           E2E_USER_PASSWORD: E2eCiPassword123
         run: npx start-server-and-test e2e:servers 'tcp:localhost:3000|http://localhost:4173' "npx cypress run --browser ${{ matrix.browser }} --e2e"
 
-      # Captures (échec) et vidéos laissées par Cypress : téléchargeables depuis
-      # l'onglet Artifacts du run, une par navigateur.
+      # Vidéos de chaque spec et captures d'échec, téléchargeables depuis
+      # l'onglet Artifacts du run : un artefact par navigateur. `always()` pour
+      # que l'étape s'exécute réellement (elle apparaît sinon « skipped » à
+      # chaque run vert) ; les captures n'existent qu'en cas d'échec, les
+      # vidéos sont toujours produites (`video: true` dans cypress.config.ts).
       - name: Publier captures et vidéos Cypress
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: cypress-${{ matrix.browser }}

@@ -230,7 +230,7 @@ push / PR
 | 4 | Tests back  | `npm run test:ci` (`backend/`)                                        | `coverage/` en artefact `backend-coverage` (lcov + cobertura), seuil 75/50/60/75 |
 | 5 | Tests front | `npx vitest run` (`frontend/`)                                        | rapport Vitest                   |
 | 6 | Build front | `npm run build` (`frontend/`)                                         | `frontend/dist/`                 |
-| 7 | E2E         | matrice `[chrome, firefox, edge]` ; `e2e:servers` (backend test + preview) puis `cypress run --browser <navigateur>` | artefact `cypress-<navigateur>` (captures + vidéos) si échec |
+| 7 | E2E         | matrice `[chrome, firefox, edge]` ; `e2e:servers` (backend test + preview) puis `cypress run --browser <navigateur>` | artefact `cypress-<navigateur>` (vidéos + captures d'échec), publié à chaque run |
 | 8 | Image       | `docker build` + push GHCR                                            | tag = SHA court + `latest`       |
 | 9 | Deploy      | PM2 (`ecosystem.config.js`) ou conteneur, via SSH                     | healthcheck `/api/todo`          |
 

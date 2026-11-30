@@ -62,7 +62,7 @@ avant les tests, les tests avant le build, le build avant l'e2e, l'e2e avant l'i
 | 4 | Tests back | `npm run test:ci` (`backend/`) | artefact `backend-coverage` (lcov + cobertura) + seuil 75/50/60/75 |
 | 5 | Tests front | `npx vitest run` (`frontend/`) | rapport Vitest |
 | 6 | Build | `npm run build` (`frontend/`) | `frontend/dist/` |
-| 7 | E2E | matrice `[chrome, firefox, edge]` : `e2e:servers` (backend `start:e2e` + preview) puis `cypress run --browser <navigateur>` | 3 suites vertes, artefact `cypress-<navigateur>` (captures + vidéos) si échec |
+| 7 | E2E | matrice `[chrome, firefox, edge]` : `e2e:servers` (backend `start:e2e` + preview) puis `cypress run --browser <navigateur>` | 3 suites vertes, artefact `cypress-<navigateur>` (vidéos + captures d'échec), publié à chaque run |
 | 8 | Image | `docker build` + push GHCR | tag SHA court + `latest` |
 | 9 | Deploy | SSH + PM2/conteneur, **main seulement** | `/api/todo` répond |
 
