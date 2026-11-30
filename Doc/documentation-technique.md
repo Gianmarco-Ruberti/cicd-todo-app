@@ -23,7 +23,7 @@
 | Base | MySQL via `DB_URL` ; SQLite `:memory:` si `NODE_ENV=test` |
 | Auth | JWT RS256, clé privée **absente du dépôt** (`*.key` ignoré) |
 | Tests back | Jest + Supertest, `backend/tests/**/*.test.js` |
-| Tests front | Vitest configuré, **aucune spec** ; Cypress e2e (Chrome) |
+| Tests front | Vitest configuré, **aucune spec** ; Cypress e2e (Chrome, Firefox, Edge) |
 | Santé | `GET /api/todo` renvoie 401 sans token = serveur vivant |
 | Reset test | `POST /test/reset`, actif seulement si `NODE_ENV=test` |
 
@@ -62,7 +62,7 @@ avant les tests, les tests avant le build, le build avant l'e2e, l'e2e avant l'i
 | 4 | Tests back | `npm run test:ci` (`backend/`) | artefact `backend-coverage` (lcov + cobertura) + seuil 75/50/60/75 |
 | 5 | Tests front | `npx vitest run` (`frontend/`) | rapport Vitest |
 | 6 | Build | `npm run build` (`frontend/`) | `frontend/dist/` |
-| 7 | E2E | backend `npm run start:e2e` + `npm run e2e:run` (`frontend/`) | vidéos/screenshots Cypress |
+| 7 | E2E | matrice `[chrome, firefox, edge]` : `e2e:servers` (backend `start:e2e` + preview) puis `cypress run --browser <navigateur>` | 3 suites vertes, artefact `cypress-<navigateur>` (captures + vidéos) si échec |
 | 8 | Image | `docker build` + push GHCR | tag SHA court + `latest` |
 | 9 | Deploy | SSH + PM2/conteneur, **main seulement** | `/api/todo` répond |
 
@@ -78,6 +78,9 @@ avant les tests, les tests avant le build, le build avant l'e2e, l'e2e avant l'i
   fait échouer le job dès que la couverture régresse. Preuve chiffrée
   exploitable pour le rapport (CdC §7.4.3.g).
 - **E2E séparés** : lents et fragiles ; à réserver aux PR et à `main`, ou en nightly.
+- **Matrice 3 navigateurs** : la même suite rejoue sur Chrome, Firefox et Edge. Un bug propre
+  à un moteur est attrapé avant la mise en ligne, sans dupliquer les tests ; coût : trois jobs
+  parallèles, `fail-fast: false` pour connaître les trois résultats.
 - **Build avant e2e** : on teste le bundle de production, pas le serveur de dev.
 - **Image taguée par SHA** : déploiement reproductible, rollback immédiat.
 
@@ -124,3 +127,4 @@ Interdits : `|| true`, `--passWithNoTests`, test supprimé pour passer, `push --
 | `npx vitest run` | `npm run test:unit` (watch) |
 | `npm run build` | idem |
 | `npm run e2e:run` | idem, avec backend `start:e2e` lancé |
+| `npx start-server-and-test e2e:servers 'tcp:localhost:3000\|http://localhost:4173' "npx cypress run --browser firefox --e2e"` | idem avec un navigateur précis, servers gérés |

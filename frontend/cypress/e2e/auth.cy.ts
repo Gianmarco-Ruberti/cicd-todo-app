@@ -14,6 +14,11 @@ describe('Enregistrement, connexion et déconnexion', () => {
 
     cy.get('button[type="submit"]').contains('Créer un compte').click();
 
+    // Attendre la redirection déclenchée par l'inscription : un cy.visit('/')
+    // immédiat coupe l'import dynamique du chunk /login et fait échouer le test
+    // de façon aléatoire (unhandled promise rejection).
+    cy.url().should('include', '/login');
+
     cy.visit('/');
     cy.url().should('include', '/login');
   });
