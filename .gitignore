@@ -36,9 +36,9 @@ coverage/
 *.sln
 *.sw?
 
-# Cypress (tests E2E)
-cypress/videos/
-cypress/screenshots/
+# Cypress (tests E2E) — motif non ancré : frontend/cypress/... aussi
+**/cypress/videos/
+**/cypress/screenshots/
 
 # Archive de livraison extraite (contient des secrets, non versionnée)
 m324-groupe-d/
