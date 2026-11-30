@@ -6,6 +6,9 @@ import { defineConfig } from 'cypress'
 export default defineConfig({
   e2e: {
     baseUrl: process.env.E2E_BASE_URL || 'http://localhost:4173',
+    // Cypress >= 13 n'enregistre plus de vidéo par défaut : sans ça, l'artefact
+    // `cypress-<navigateur>` ne contiendrait que les captures d'échec.
+    video: true,
     env: {
       BACKEND_URL: process.env.E2E_BACKEND_URL || 'http://localhost:3000',
       USER_EMAIL: process.env.E2E_USER_EMAIL || 'john@example.com',
