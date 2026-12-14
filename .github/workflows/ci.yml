@@ -2,7 +2,7 @@
 #
 # Chaîne d'exécution (issues #5 et #9) :
 #   install ─┬─ Back  (audit, lint, tests) ─┐
-#            └─ Front (audit, lint) ────────┴─ build ─ E2E (chrome/firefox/edge) ─ deploy (main seulement)
+#            └─ Front (audit, lint, tests) ─┴─ build ─ E2E (chrome/firefox/edge) ─ deploy (main seulement)
 #
 # L'E2E rejoue la même suite Cypress sur trois navigateurs, avec un backend
 # `NODE_ENV=test` (SQLite en mémoire) démarré par start-server-and-test.
@@ -203,6 +203,26 @@ jobs:
       - name: ESLint frontend (0 erreur, 0 warning)
         working-directory: frontend
         run: npx eslint . --max-warnings=0
+
+      # `test:ci` = vitest run --coverage : pas de watch. Les specs couvrent le
+      # code partagé (stores Pinia, services, helper fetch, guards) ; les vues
+      # sont couvertes par les trois suites Cypress. Les seuils de couverture
+      # (vite.config.ts : 80/75/80/80) font échouer le job si la couverture
+      # régresse, comme côté backend.
+      - name: Tests unitaires frontend (couverture)
+        working-directory: frontend
+        run: npm run test:ci
+
+      # Même logique que pour le backend : le rapport reste téléchargeable
+      # quand un test échoue, pour voir ce qui est passé à travers.
+      - name: Publier la couverture frontend
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/
+          retention-days: 14
+          if-no-files-found: warn
 
   # 3. Build du bundle : produit une seule fois ici, puis repris par le
   #    déploiement. Il n'a lieu que si le lint et les tests sont verts.

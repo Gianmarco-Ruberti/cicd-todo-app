@@ -141,7 +141,8 @@ toujours lancer depuis `backend/`. En CI, il faut **régénérer la paire** (voi
 | `npm run dev`        | Vite dev server                                                   |
 | `npm run build`      | type-check + build prod dans `frontend/dist/`                     |
 | `npm run type-check` | `vue-tsc --noEmit`                                                |
-| `npm run test:unit`  | Vitest (watch). En CI : `npx vitest run`                          |
+| `npm run test:unit`  | Vitest (watch)                                                    |
+| `npm run test:ci`    | Vitest en une passe + couverture (c'est CELLE de la CI), `frontend/coverage/` |
 | `npm run e2e:open`   | Cypress interactif (build dev sur :4173)                          |
 | `npm run e2e:serve`  | build test + preview sur :4173 (brique de `e2e:run`/`e2e:servers`)|
 | `npm run e2e:servers`| backend `start:e2e` (:3000) + preview (:4173), via `run-p`         |
@@ -227,7 +228,7 @@ push / PR
    ├─ 2. lint          eslint (SANS --fix) [+ prettier --check une fois le repo formaté]
    ├─ 3. typecheck     vue-tsc --noEmit
    ├─ 4. test:backend  jest --coverage --ci  (SQLite mémoire, zéro service)
-   ├─ 5. test:front    vitest run
+   ├─ 5. test:front    vitest run --coverage (+ seuils)
    ├─ 6. build:front   vite build
    ├─ 7. e2e           backend NODE_ENV=test + preview + cypress run
    └─ 8. docker        build image + push GHCR (main uniquement)
@@ -240,7 +241,7 @@ push / PR
 | 2 | Lint        | `npx eslint .` (`backend/`, `frontend/`) + `npx prettier --check src/` (`frontend/`) | 0 erreur ESLint                  |
 | 3 | Typecheck   | `npm run type-check` (`frontend/`)                                    | 0 erreur TS                      |
 | 4 | Tests back  | `npm run test:ci` (`backend/`)                                        | `coverage/` en artefact `backend-coverage` (lcov + cobertura), seuil 75/50/60/75 |
-| 5 | Tests front | `npx vitest run` (`frontend/`)                                        | rapport Vitest                   |
+| 5 | Tests front | `npm run test:ci` (`frontend/`)                                       | `frontend/coverage/` en artefact `frontend-coverage`, seuil 80/75/80/80 |
 | 6 | Build front | `npm run build` (`frontend/`)                                         | `frontend/dist/`                 |
 | 7 | E2E         | matrice `[chrome, firefox, edge]` ; `e2e:servers` (backend test + preview) puis `cypress run --browser <navigateur>` | artefact `cypress-<navigateur>` (vidéos + captures d'échec), publié à chaque run |
 | 8 | Image       | `docker build` + push GHCR                                            | tag = SHA court + `latest`       |
@@ -280,6 +281,10 @@ push / PR
   50,0 / 61,7) fait
   échouer le job si la couverture régresse : c'est le cliquet anti-régression, et une preuve
   chiffrée exploitable dans le rapport.
+- **Couverture frontend** : les specs Vitest couvrent le code partagé (`src/shared/` : stores
+  Pinia, services, helper fetch, guards), pas les vues `.vue` — celles-ci sont validées par les
+  suites Cypress. `test:ci` publie `frontend/coverage/` dans l'artefact `frontend-coverage` et
+  applique les seuils de `vite.config.ts` (80 % statements/lines/fonctions, 75 % branches).
 - **E2E séparés** : lents et fragiles, ils valident le parcours utilisateur réel (login → todo),
   pas la peine de les relancer à chaque micro-commit → PR + `main`, ou nightly.
 - **Matrice 3 navigateurs (chrome / firefox / edge)** : la même suite, trois moteurs. Un bug
@@ -324,9 +329,9 @@ Une tâche est finie quand :
    Voir §8.1.
 3. **`npm run lint` fait `--fix`** des deux côtés → en CI, utiliser `npx eslint .` pour détecter
    au lieu de corriger en silence.
-4. **Pas de specs Vitest** actuellement : `npx vitest run` échoue avec "No test files found".
-   Soit vous ajoutez des tests unitaires, soit vous le savez et vous adaptez l'étape (mais pas en
-   la supprimant).
+4. **Specs Vitest frontend** : `src/shared/**/*.spec.ts` (stores, services, helper fetch,
+   guards). `npm run test:ci` a besoin de `@vitest/coverage-v8` (devDependency) ; sans lui,
+   `--coverage` échoue avec "missing dependency".
 5. **Prettier `--check` est rouge aujourd'hui** : plusieurs fichiers ne sont pas formatés.
    Faites UN commit `chore(format): prettier` dédié, puis ajoutez `--check` comme gate CI.
 6. **`ecosystem.config.js` pointe sur `./index.js`** alors que l'entrée réelle est `app.js`.
