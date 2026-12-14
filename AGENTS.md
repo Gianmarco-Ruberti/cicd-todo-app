@@ -29,7 +29,7 @@ n'est pas "finie".
 | Frontend      | Vue 3, TypeScript, Vite, Pinia, Vue Router, Tailwind CSS 4              | Vue 3.5 / Vite 6 / TS 5.5 |
 | UI            | Headless UI, Heroicons, Tiptap, vee-validate + Yup                      | —                      |
 | Tests front   | Vitest (unit), Cypress (e2e)                                            | Vitest 4 / Cypress 15  |
-| Backend       | Node.js, Express 4, CommonJS                                            | Node 20+ recommandé    |
+| Backend       | Node.js, Express 4, CommonJS                                            | Node 22 LTS            |
 | Data          | Sequelize 6 + MySQL (prod/dev), SQLite `:memory:` (tests)               | MySQL `lts`            |
 | Auth          | JWT **RS256** + bcrypt                                                  | —                      |
 | Tests back    | Jest 29 + Supertest                                                     | —                      |
@@ -265,8 +265,10 @@ push / PR
    (`~/.cache/Cypress`), chaque job `e2e` le restaure. Les identifiants et URLs de test sont
    injectables par `E2E_USER_EMAIL`, `E2E_USER_PASSWORD`, `E2E_BACKEND_URL`, `E2E_BASE_URL`
    (valeurs de dev par défaut dans `frontend/cypress.config.ts`).
-4. Node : **épingler une version** (`actions/setup-node` + `.nvmrc`, Node 20 LTS). Il n'y a pas de
-   `.nvmrc` aujourd'hui.
+4. Node : **épingler une version** (`actions/setup-node` + `.nvmrc`, Node 22 LTS). Le `.nvmrc`
+   versionné vaut `22` et les workflows lisent `node-version: 22`. Raison du passage de 20 à 22 :
+   `tar` 8 (correctif de la faille haute, voir `overrides` dans `backend/package.json`) exige
+   Node >= 22 ; il ne sert qu'à l'installation (sqlite3/prebuild), jamais au runtime de l'API.
 
 ### 8.2 Pourquoi ces étapes (la partie "justification" du cours)
 

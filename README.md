@@ -6,7 +6,7 @@
 This simple Todo app use in frontend responsive made with Vue3 using TypeScript and 
 TailWinCSS for the HTML view.
 
-The backend API is made with Node.js 20+ and Express and MySQL for data storage.
+The backend API is made with Node.js 22+ and Express and MySQL for data storage.
 
 The frontend offer the possibility to switch from *Dark* ot *Light* theme.
 
