@@ -52,7 +52,7 @@ sombre.
 |---|---|---|
 | Interface | Vue 3, TypeScript, Vite, Pinia, Vue Router, Tailwind CSS 4 | application monopage |
 | Composants | Headless UI, Heroicons, Tiptap, vee-validate + Yup | listes, icônes, éditeur, validation |
-| API | Node.js 20, Express 4 (CommonJS) | routes REST `/api/auth`, `/api/user`, `/api/todo` |
+| API | Node.js 22, Express 4 (CommonJS) | routes REST `/api/auth`, `/api/user`, `/api/todo` |
 | Base de données | MySQL (développement et production), SQLite en mémoire (tests) | persistance via Sequelize 6 |
 | Authentification | JWT RS256 + bcrypt | jeton Bearer, mot de passe haché |
 | Tests | Jest + Supertest (API), Vitest (unitaire), Cypress (bout en bout) | contrôles automatiques |
