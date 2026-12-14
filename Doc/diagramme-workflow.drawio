@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Schéma du workflow CI/CD du projet cicd-todo-app.
+  Fichier éditable avec draw.io / diagrams.net (ouvrir, puis File > Open From).
+  Généré par Doc/tools/build-diagram.mjs : ne pas éditer à la main, modifier
+  les tableaux LANES / NODES / EDGES du script.
+-->
+<mxfile host="app.diagrams.net" type="device">
+  <diagram id="workflow-cicd" name="Workflow CI/CD">
+    <mxGraphModel dx="1000" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="826" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="lane-ci" value="CI / CD automatique (push ou pull request)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#94a3b8;dashed=1;strokeWidth=1.5;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fontSize=13;fontStyle=1;fontColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="10" y="10" width="440" height="710" as="geometry" />
+        </mxCell>
+        <mxCell id="lane-prod" value="Mise en production manuelle (workflow_dispatch)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#94a3b8;dashed=1;strokeWidth=1.5;verticalAlign=top;align=left;spacingLeft=14;spacingTop=8;fontSize=13;fontStyle=1;fontColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="500" y="10" width="420" height="560" as="geometry" />
+        </mxCell>
+        <mxCell id="e-0" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;strokeWidth=1.5;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="n-push" target="n-install">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;strokeWidth=1.5;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="n-install" target="n-back">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;strokeWidth=1.5;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="n-install" target="n-front">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;strokeWidth=1.5;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="n-back" target="n-build">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;strokeWidth=1.5;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="n-front" target="n-build">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;strokeWidth=1.5;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="n-build" target="n-e2e">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;strokeWidth=1.5;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="n-e2e" target="n-deploy-test">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;strokeWidth=1.5;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="n-dispatch" target="n-confirm">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;strokeWidth=1.5;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="n-confirm" target="n-verify">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;strokeWidth=1.5;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="n-verify" target="n-approve">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-10" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#475569;strokeWidth=1.5;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="n-approve" target="n-deploy-prod">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n-push" value="Push ou Pull request&amp;#10;déclencheur du workflow ci.yml" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#15803d;strokeWidth=1.5;fontSize=12;fontColor=#0f172a;spacing=6;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="40" y="60" width="380" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="n-install" value="Install&amp;#10;npm ci backend + frontend&amp;#10;cache npm et binaire Cypress" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#1d4ed8;strokeWidth=1.5;fontSize=12;fontColor=#0f172a;spacing=6;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="40" y="145" width="380" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="n-back" value="Backend&amp;#10;npm audit&amp;#10;ESLint&amp;#10;Jest + couverture" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#1d4ed8;strokeWidth=1.5;fontSize=12;fontColor=#0f172a;spacing=6;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="40" y="265" width="180" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="n-front" value="Frontend&amp;#10;npm audit&amp;#10;ESLint" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#1d4ed8;strokeWidth=1.5;fontSize=12;fontColor=#0f172a;spacing=6;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="240" y="265" width="180" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="n-build" value="Build&amp;#10;Vite build&amp;#10;artefact frontend-dist" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ede9fe;strokeColor=#6d28d9;strokeWidth=1.5;fontSize=12;fontColor=#0f172a;spacing=6;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="40" y="405" width="380" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n-e2e" value="E2E (matrice)&amp;#10;Cypress sur chrome, firefox et edge&amp;#10;backend NODE_ENV=test" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#1d4ed8;strokeWidth=1.5;fontSize=12;fontColor=#0f172a;spacing=6;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="40" y="515" width="380" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="n-deploy-test" value="Déploiement test&amp;#10;push sur main uniquement&amp;#10;rsync + PM2 + healthcheck" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffedd5;strokeColor=#c2410c;strokeWidth=1.5;fontSize=12;fontColor=#0f172a;spacing=6;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="40" y="635" width="380" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n-dispatch" value="Bouton Run workflow&amp;#10;ref à déployer + confirmation DEPLOY" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#15803d;strokeWidth=1.5;fontSize=12;fontColor=#0f172a;spacing=6;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="530" y="60" width="360" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n-confirm" value="Garde-fou : confirmation&amp;#10;saisie DEPLOY obligatoire" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef9c3;strokeColor=#a16207;strokeWidth=1.5;fontSize=12;fontColor=#0f172a;spacing=6;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="530" y="160" width="360" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="n-verify" value="Vérifications du ref&amp;#10;ESLint, Jest, Vite build" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#1d4ed8;strokeWidth=1.5;fontSize=12;fontColor=#0f172a;spacing=6;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="530" y="245" width="360" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n-approve" value="Approbation&amp;#10;environment: production" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef9c3;strokeColor=#a16207;strokeWidth=1.5;fontSize=12;fontColor=#0f172a;spacing=6;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="530" y="350" width="360" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="n-deploy-prod" value="Déploiement production&amp;#10;rsync + PM2 + healthcheck&amp;#10;retour arrière : relancer un ancien tag" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffedd5;strokeColor=#c2410c;strokeWidth=1.5;fontSize=12;fontColor=#0f172a;spacing=6;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="530" y="440" width="360" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="n-legend" value="Légende&amp;#10;Bleu : étape obligatoire (job)&amp;#10;Vert : déclencheur&amp;#10;Violet : artefact partagé entre jobs&amp;#10;Orange : déploiement&amp;#10;Jaune : garde-fou ou approbation&amp;#10;Flèche : dépendance `needs` :&amp;#10;un job rouge bloque tout ce qui suit" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#cbd5e1;strokeWidth=1.5;fontSize=12;fontColor=#0f172a;spacing=6;arcSize=10;verticalAlign=top;align=left;spacingLeft=12;;" vertex="1" parent="1">
+          <mxGeometry x="500" y="580" width="420" height="190" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

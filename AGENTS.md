@@ -152,6 +152,18 @@ toujours lancer depuis `backend/`. En CI, il faut **régénérer la paire** (voi
 > 🧠 `frontend/README.md` mentionne `test:e2e` et `test:e2e:dev` : **ces scripts n'existent pas**.
 > Utilise `e2e:run` / `e2e:open`. Corrige le README si tu passes par là.
 
+### Documents du rapport (depuis la racine)
+
+| Commande | Effet |
+| --- | --- |
+| `node Doc/tools/build-diagram.mjs` | génère `Doc/diagramme-workflow.drawio`, `Doc/img/rapport/diagramme-workflow.svg` et `.png` depuis une seule source |
+| `node Doc/tools/build-report.mjs` | régénère le schéma puis `Doc/rapport-ci-cd.md` → `Doc/rapport-ci-cd.pdf` |
+| `node Doc/tools/build-report.mjs --no-diagram` | imprime le PDF avec l'image déjà présente |
+
+Les deux scripts utilisent Chrome (ou Edge) en mode headless : aucun paquet npm n'est
+nécessaire. Les captures manquantes (couverture, graphe Actions) apparaissent en encadré
+pointillé dans le PDF et sont listées en avertissement à la fin du build.
+
 ---
 
 ## 6. Conventions de code
