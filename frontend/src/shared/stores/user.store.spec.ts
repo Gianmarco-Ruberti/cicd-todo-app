@@ -44,7 +44,7 @@ describe('useUser', () => {
   });
 
   it('enregistre utilisateur, jeton et redirige après le login', async () => {
-    vi.mocked(services.login).mockResolvedValue({ user, token: 'jeton-123' });
+    vi.mocked(services.login).mockResolvedValue({ user, token: 'jeton-123' } as never);
     const store = useUser();
     store.returnUrl = '/profil';
 
@@ -57,7 +57,7 @@ describe('useUser', () => {
   });
 
   it('redirige vers / quand aucune URL de retour n\u2019est mémorisée', async () => {
-    vi.mocked(services.login).mockResolvedValue({ user, token: 'jeton-123' });
+    vi.mocked(services.login).mockResolvedValue({ user, token: 'jeton-123' } as never);
     const store = useUser();
 
     await store.login({ email: user.email, password: user.password });
@@ -99,12 +99,12 @@ describe('useUser', () => {
   it('accepte la réponse plate et l\u2019enveloppe { user } sur la mise à jour', async () => {
     const store = useUser();
     store.currentUser = { ...user, name: 'Avant' };
-    vi.mocked(services.updateCurrentUser).mockResolvedValue(user);
+    vi.mocked(services.updateCurrentUser).mockResolvedValue(user as never);
 
     await store.updateUser(user);
     expect(store.currentUser).toEqual(user);
 
-    vi.mocked(services.updateCurrentUser).mockResolvedValue({ user: { ...user, name: 'Après' } });
+    vi.mocked(services.updateCurrentUser).mockResolvedValue({ user: { ...user, name: 'Après' } } as never);
     await store.updateUser(user);
     expect(store.currentUser?.name).toBe('Après');
   });
@@ -119,7 +119,7 @@ describe('useUser', () => {
 
   it('ne crée un compte que si personne n\u2019est connecté', async () => {
     const store = useUser();
-    vi.mocked(services.createUser).mockResolvedValue({ user });
+    vi.mocked(services.createUser).mockResolvedValue({ user } as never);
 
     await store.createUser({ email: user.email, password: user.password });
     expect(services.createUser).toHaveBeenCalledTimes(1);
@@ -130,7 +130,7 @@ describe('useUser', () => {
   });
 
   it('vide la session et redirige vers /login après suppression du compte', async () => {
-    vi.mocked(services.deleteCurrentUser).mockResolvedValue({ message: 'ok' });
+    vi.mocked(services.deleteCurrentUser).mockResolvedValue({ message: 'ok' } as never);
     const store = useUser();
     store.currentUser = user;
     store.token = 'jeton-123';

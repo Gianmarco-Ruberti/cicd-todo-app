@@ -32,7 +32,7 @@ describe('useTodo', () => {
       date: '2026-01-05T10:00:00.000Z',
       text: 'récente',
       completed: false,
-    });
+    } as never);
     const store = useTodo();
     store.allTodo = [tache(1, '2026-01-01T10:00:00.000Z')];
 
@@ -49,7 +49,7 @@ describe('useTodo', () => {
       date: '2026-01-01T10:00:00.000Z',
       text: 'modifiée',
       completed: true,
-    });
+    } as never);
     const store = useTodo();
     store.allTodo = [tache(1, '2026-01-01T10:00:00.000Z'), tache(2, '2026-01-02T10:00:00.000Z')];
 
@@ -66,7 +66,7 @@ describe('useTodo', () => {
       date: '2026-01-01T10:00:00.000Z',
       text: 'tâche 1',
       completed: false,
-    });
+    } as never);
     const store = useTodo();
     store.allTodo = [tache(1, '2026-01-01T10:00:00.000Z'), tache(2, '2026-01-02T10:00:00.000Z')];
 
@@ -102,7 +102,7 @@ describe('useTodo', () => {
       date: '2026-01-03T10:00:00.000Z',
       text: 'nouvelle',
       completed: false,
-    });
+    } as never);
     const store = useTodo();
 
     await store.createTodo({ text: 'nouvelle' });
