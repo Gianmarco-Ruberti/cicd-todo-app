@@ -110,7 +110,7 @@ installations reproductibles avec `npm ci`.
 | Audit des paquets | `npm audit --omit=dev --audit-level=high` | dépendances servies au navigateur uniquement |
 | Lint | `npx eslint . --max-warnings=0` | règles Vue + TypeScript |
 | Vérification de types | `npm run type-check` (`vue-tsc --noEmit`) | pas encore un gate de la CI, voir point j |
-| Tests unitaires | `npx vitest run` | aucune spec aujourd'hui, voir point g |
+| Tests unitaires | `npm run test:ci` (`vitest run --coverage`) | 5 fichiers, 29 tests, seuil 80/75/80/80 sur le code partagé |
 | Tests bout en bout | `cypress run --browser <nom>` | trois navigateurs : Chrome, Firefox, Edge |
 | Build | `npm run build-only` (`vite build`) | sortie dans `frontend/dist` |
 | Exécution | `npm run dev` en développement | fichiers statiques servis par nginx en production |
@@ -259,21 +259,27 @@ Ces seuils sont dans `coverageThreshold` (package.json du backend). Si la couver
 
 ### Frontend
 
-Le frontend n'a aujourd'hui **aucune spec Vitest** : il n'existe donc pas de rapport de couverture
-unitaire frontend. La couverture du frontend est assurée autrement, par les trois suites Cypress,
-qui rejouent le parcours réel (inscription, connexion, création, modification, suppression de
-tâche, profil) sur Chrome, Firefox et Edge.
+Vitest couvre le code partagé du frontend : stores Pinia, services d'appel à l'API, helper
+`fetchWrapper` et guards de routeur. Cinq fichiers de spec, 29 tests. La couverture sort en HTML,
+lcov et texte ; les seuils de `vite.config.ts` (80 % instructions, lignes et fonctions ; 75 %
+branches) font échouer le job `Frontend` si elle baisse.
+
+| Mesure | Valeur | Seuil exigé |
+|---|---|---|
+| Instructions | 98,6 % | 80 % |
+| Branches | 88,9 % | 75 % |
+| Fonctions | 100 % | 80 % |
+| Lignes | 99,3 % | 80 % |
 
 ![Rapport de couverture frontend](./img/rapport/coverage-frontend.png)
 
-*Figure 3 - capture à insérer : rapport de couverture frontend, une fois les tests unitaires
-Vitest ajoutés.*
+*Figure 3 - rapport de couverture frontend, capture du HTML de `frontend/coverage/` produit par
+`npm run test:ci` (artefact `frontend-coverage`).*
 
 **Limite assumée :** le point 7.4.3.g du cahier des charges attend une couverture backend **et**
-frontend. Côté backend, la preuve est fournie et chiffrée. Côté frontend, la preuve est
-comportementale (E2E multi-navigateurs) et non numérique. Ajouter quelques specs Vitest sur les
-stores Pinia et les helpers, puis brancher `vitest run --coverage` dans le job `Frontend`,
-fermerait cet écart.
+frontend. Les deux chiffres sont maintenant fournis. Côté frontend, la mesure porte sur le code
+partagé (`src/shared/`) ; les vues `.vue` restent couvertes par les trois suites Cypress, pas par
+Vitest. La couverture numérique ne remplace donc pas les tests bout en bout, elle les complète.
 
 ## h. Capture du schéma GitHub Actions
 
@@ -328,9 +334,8 @@ Le pipeline couvre les exigences du cahier des charges :
 **Points restants, par ordre de priorité :**
 
 1. Publier la release GitHub avec tag de version et notes (point 7.4.1).
-2. Ajouter quelques tests Vitest et la couverture frontend, puis compléter la figure 3 (point 7.4.3.g).
-3. Insérer les captures manquantes (figures 3 et 4) depuis un run réel.
-4. Points optionnels non traités : rapports Codecov (point 7.3.1.f.i et f.ii), badge de couverture
+2. Insérer la capture du graphe GitHub Actions (figure 4) depuis un run réel.
+3. Points optionnels non traités : rapports Codecov (point 7.3.1.f.i et f.ii), badge de couverture
    (point 7.3.1.f.iii), workflow de détection de conflits de PR (point 7.3.1.f.iv) et workflow d'assignation
    des issues (point 7.3.1.f.v).
 
