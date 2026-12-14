@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="930" height="780" viewBox="0 0 930 780" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569" />
+    </marker>
+  </defs>
+  <rect width="930" height="780" fill="#ffffff" />
+    <g>
+      <rect x="10" y="10" width="440" height="710" rx="10" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="7 5" />
+      <text x="24" y="34" font-size="13" font-weight="bold" fill="#475569">CI / CD automatique (push ou pull request)</text>
+    </g>
+    <g>
+      <rect x="500" y="10" width="420" height="560" rx="10" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="7 5" />
+      <text x="514" y="34" font-size="13" font-weight="bold" fill="#475569">Mise en production manuelle (workflow_dispatch)</text>
+    </g>
+    <path d="M 230 110 V 145" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+    <path d="M 230 225 V 245 H 130 V 265" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+    <path d="M 230 225 V 245 H 330 V 265" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+    <path d="M 130 365 V 385 H 230 V 405" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+    <path d="M 330 365 V 385 H 230 V 405" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+    <path d="M 230 475 V 515" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+    <path d="M 230 595 V 635" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+    <path d="M 710 120 V 160" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+    <path d="M 710 210 V 245" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+    <path d="M 710 315 V 350" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+    <path d="M 710 405 V 440" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+    <g>
+      <rect x="40" y="60" width="380" height="50" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.5" />
+<text x="230" y="82" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#0f172a">Push ou Pull request</text>
+<text x="230" y="99" text-anchor="middle" font-size="11" fill="#334155">déclencheur du workflow ci.yml</text>
+    </g>
+    <g>
+      <rect x="40" y="145" width="380" height="80" rx="8" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5" />
+<text x="230" y="175" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#0f172a">Install</text>
+<text x="230" y="192" text-anchor="middle" font-size="11" fill="#334155">npm ci backend + frontend</text>
+<text x="230" y="206" text-anchor="middle" font-size="11" fill="#334155">cache npm et binaire Cypress</text>
+    </g>
+    <g>
+      <rect x="40" y="265" width="180" height="100" rx="8" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5" />
+<text x="130" y="298" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#0f172a">Backend</text>
+<text x="130" y="315" text-anchor="middle" font-size="11" fill="#334155">npm audit</text>
+<text x="130" y="329" text-anchor="middle" font-size="11" fill="#334155">ESLint</text>
+<text x="130" y="343" text-anchor="middle" font-size="11" fill="#334155">Jest + couverture</text>
+    </g>
+    <g>
+      <rect x="240" y="265" width="180" height="100" rx="8" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5" />
+<text x="330" y="305" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#0f172a">Frontend</text>
+<text x="330" y="322" text-anchor="middle" font-size="11" fill="#334155">npm audit</text>
+<text x="330" y="336" text-anchor="middle" font-size="11" fill="#334155">ESLint</text>
+    </g>
+    <g>
+      <rect x="40" y="405" width="380" height="70" rx="8" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.5" />
+<text x="230" y="430" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#0f172a">Build</text>
+<text x="230" y="447" text-anchor="middle" font-size="11" fill="#334155">Vite build</text>
+<text x="230" y="461" text-anchor="middle" font-size="11" fill="#334155">artefact frontend-dist</text>
+    </g>
+    <g>
+      <rect x="40" y="515" width="380" height="80" rx="8" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5" />
+<text x="230" y="545" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#0f172a">E2E (matrice)</text>
+<text x="230" y="562" text-anchor="middle" font-size="11" fill="#334155">Cypress sur chrome, firefox et edge</text>
+<text x="230" y="576" text-anchor="middle" font-size="11" fill="#334155">backend NODE_ENV=test</text>
+    </g>
+    <g>
+      <rect x="40" y="635" width="380" height="70" rx="8" fill="#ffedd5" stroke="#c2410c" stroke-width="1.5" />
+<text x="230" y="660" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#0f172a">Déploiement test</text>
+<text x="230" y="677" text-anchor="middle" font-size="11" fill="#334155">push sur main uniquement</text>
+<text x="230" y="691" text-anchor="middle" font-size="11" fill="#334155">rsync + PM2 + healthcheck</text>
+    </g>
+    <g>
+      <rect x="530" y="60" width="360" height="60" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.5" />
+<text x="710" y="87" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#0f172a">Bouton Run workflow</text>
+<text x="710" y="104" text-anchor="middle" font-size="11" fill="#334155">ref à déployer + confirmation DEPLOY</text>
+    </g>
+    <g>
+      <rect x="530" y="160" width="360" height="50" rx="8" fill="#fef9c3" stroke="#a16207" stroke-width="1.5" />
+<text x="710" y="182" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#0f172a">Garde-fou : confirmation</text>
+<text x="710" y="199" text-anchor="middle" font-size="11" fill="#334155">saisie DEPLOY obligatoire</text>
+    </g>
+    <g>
+      <rect x="530" y="245" width="360" height="70" rx="8" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5" />
+<text x="710" y="277" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#0f172a">Vérifications du ref</text>
+<text x="710" y="294" text-anchor="middle" font-size="11" fill="#334155">ESLint, Jest, Vite build</text>
+    </g>
+    <g>
+      <rect x="530" y="350" width="360" height="55" rx="8" fill="#fef9c3" stroke="#a16207" stroke-width="1.5" />
+<text x="710" y="374.5" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#0f172a">Approbation</text>
+<text x="710" y="391.5" text-anchor="middle" font-size="11" fill="#334155">environment: production</text>
+    </g>
+    <g>
+      <rect x="530" y="440" width="360" height="90" rx="8" fill="#ffedd5" stroke="#c2410c" stroke-width="1.5" />
+<text x="710" y="475" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#0f172a">Déploiement production</text>
+<text x="710" y="492" text-anchor="middle" font-size="11" fill="#334155">rsync + PM2 + healthcheck</text>
+<text x="710" y="506" text-anchor="middle" font-size="11" fill="#334155">retour arrière : relancer un ancien tag</text>
+    </g>
+    <g>
+      <rect x="500" y="580" width="420" height="190" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+<text x="514" y="630" text-anchor="start" font-size="12.5" font-weight="bold" fill="#0f172a">Légende</text>
+<text x="514" y="647" text-anchor="start" font-size="11" fill="#334155">Bleu : étape obligatoire (job)</text>
+<text x="514" y="661" text-anchor="start" font-size="11" fill="#334155">Vert : déclencheur</text>
+<text x="514" y="675" text-anchor="start" font-size="11" fill="#334155">Violet : artefact partagé entre jobs</text>
+<text x="514" y="689" text-anchor="start" font-size="11" fill="#334155">Orange : déploiement</text>
+<text x="514" y="703" text-anchor="start" font-size="11" fill="#334155">Jaune : garde-fou ou approbation</text>
+<text x="514" y="717" text-anchor="start" font-size="11" fill="#334155">Flèche : dépendance `needs` :</text>
+<text x="514" y="731" text-anchor="start" font-size="11" fill="#334155">un job rouge bloque tout ce qui suit</text>
+    </g>
+</svg>
