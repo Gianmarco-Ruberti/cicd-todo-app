@@ -329,15 +329,20 @@ Le pipeline couvre les exigences du cahier des charges :
   (point 7.3.1.c) ;
 - jobs parallèles, cache npm et cache du binaire Cypress, gains mesurés (point 7.3.1.d) ;
 - deux environnements isolés sur un serveur dédié (point 7.3.1.e) ;
+- rapports de couverture Codecov pour le backend, les tests unitaires frontend et les E2E
+  frontend (points 7.3.1.f.i et f.ii), avec seuils par drapeau dans `codecov.yml` ;
+- badges de statut, de couverture et de release dans le README (point 7.3.1.f.iii) ;
+- check « Conflits de fusion » sur les PR vers `main` (point 7.3.1.f.iv) et workflow de triage
+  automatique des nouvelles issues (point 7.3.1.f.v) ;
 - workflows commentés et architecture documentée (point 7.4.1 en partie).
 
 **Points restants, par ordre de priorité :**
 
 1. Publier la release GitHub avec tag de version et notes (point 7.4.1).
 2. Insérer la capture du graphe GitHub Actions (figure 4) depuis un run réel.
-3. Points optionnels non traités : rapports Codecov (point 7.3.1.f.i et f.ii), badge de couverture
-   (point 7.3.1.f.iii), workflow de détection de conflits de PR (point 7.3.1.f.iv) et workflow d'assignation
-   des issues (point 7.3.1.f.v).
+3. Côté GitHub : créer le secret `CODECOV_TOKEN`, installer l'application Codecov, ajouter le check
+   « Conflits de fusion » aux checks requis de `main` et, si besoin, définir la variable
+   `TRIAGE_ASSIGNEE`.
 
 Ce qui a été appris : une CI utile est courte et bloquante. Tester sans base externe, paralléliser
 les jobs et mettre en cache ce qui coûte cher transforme une attente de trois minutes en une

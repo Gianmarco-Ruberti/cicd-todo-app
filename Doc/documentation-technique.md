@@ -9,8 +9,8 @@
 
 > Le livrable du cours est le **pipeline CI/CD**, pas l'application. Celle-ci sert de système à
 > tester : elle est décrite ici uniquement dans ce qui influence la CI (démarrage, base de test,
-> build, routes de santé). Aucun workflow n'existe aujourd'hui : ce document décrit la cible,
-> les prérequis et les pièges à traiter avant de l'écrire.
+> build, routes de santé). Les workflows sont dans `.github/workflows/` ; ce document décrit le
+> pipeline, les prérequis, les pièges et les rapports (Codecov, conflits de PR, triage).
 
 ---
 
@@ -23,7 +23,7 @@
 | Base | MySQL via `DB_URL` ; SQLite `:memory:` si `NODE_ENV=test` |
 | Auth | JWT RS256, clé privée **absente du dépôt** (`*.key` ignoré) |
 | Tests back | Jest + Supertest, `backend/tests/**/*.test.js` |
-| Tests front | Vitest configuré, **aucune spec** ; Cypress e2e (Chrome, Firefox, Edge) |
+| Tests front | Vitest (specs `src/shared/**/*.spec.ts`) + Cypress e2e (Chrome, Firefox, Edge), couverture E2E Istanbul dans `frontend/coverage-e2e/` |
 | Santé | `GET /api/todo` renvoie 401 sans token = serveur vivant |
 | Reset test | `POST /test/reset`, actif seulement si `NODE_ENV=test` |
 
@@ -59,10 +59,10 @@ avant les tests, les tests avant le build, le build avant l'e2e, l'e2e avant l'i
 | 1 | Install | `npm ci` (`backend/`, `frontend/`) | cache npm, lockfile respecté |
 | 2 | Lint | `npx eslint .` (`backend/`, `frontend/`) | 0 erreur |
 | 3 | Typecheck | `npm run type-check` (`frontend/`) | 0 erreur TS |
-| 4 | Tests back | `npm run test:ci` (`backend/`) | artefact `backend-coverage` (lcov + cobertura) + seuil 75/50/60/75 |
-| 5 | Tests front | `npx vitest run` (`frontend/`) | rapport Vitest |
+| 4 | Tests back | `npm run test:ci` (`backend/`) | artefact `backend-coverage` (lcov + cobertura) + seuil 75/50/60/75 + upload Codecov drapeau `backend` |
+| 5 | Tests front | `npm run test:ci` (`frontend/`) | artefact `frontend-coverage` + seuil 80/75/80/80 + upload Codecov drapeau `frontend-unit` |
 | 6 | Build | `npm run build` (`frontend/`) | `frontend/dist/` |
-| 7 | E2E | matrice `[chrome, firefox, edge]` : `e2e:servers` (backend `start:e2e` + preview) puis `cypress run --browser <navigateur>` | 3 suites vertes, artefact `cypress-<navigateur>` (vidéos + captures d'échec), publié à chaque run |
+| 7 | E2E | matrice `[chrome, firefox, edge]` : `e2e:servers` (backend `start:e2e` + preview) puis `cypress run --browser <navigateur>` | 3 suites vertes, artefact `cypress-<navigateur>` (vidéos + captures d'échec), artefact `e2e-coverage-<navigateur>` + upload Codecov drapeau `frontend` (fusionné sur les 3 navigateurs) |
 | 8 | Image | `docker build` + push GHCR | tag SHA court + `latest` |
 | 9 | Deploy | SSH + PM2/conteneur, **main seulement** | `/api/todo` répond |
 
@@ -138,6 +138,43 @@ Ce que la mesure ne prouve pas :
 
 ---
 
+## 3bis. Couverture Codecov et workflows optionnels (issues #13 à #17)
+
+### Rapports de couverture
+
+| Drapeau Codecov | Source | Fichier | Seuil |
+|---|---|---|---|
+| `backend` | Jest + Supertest (job `Backend`) | `backend/coverage/lcov.info` | 75 % projet (cliquet Jest 75/50/60/75) |
+| `frontend-unit` | Vitest (job `Frontend`) | `frontend/coverage/lcov.info` | 80 % projet (cliquet Vitest 80/75/80/80) |
+| `frontend` | Cypress E2E (job `e2e`, 3 navigateurs) | `frontend/coverage-e2e/lcov.info` | Évolution (`target: auto`) |
+
+- **Collecte E2E** : `vite-plugin-istanbul` n'instrumente que le build `--mode test` (hors Vitest),
+  avec `forceBuildInstrument: true` ; `@cypress/code-coverage` collecte `window.__coverage__` et
+  génère le rapport dans `frontend/coverage-e2e/` selon `.nycrc.json` (`all: true`, sources `src/`).
+  Le build de production n'est jamais instrumenté.
+- **Upload** : `codecov/codecov-action@v7` dans les jobs `Backend`, `Frontend` et `e2e`, token dans
+  le secret `CODECOV_TOKEN`, `fail_ci_if_error: false` et `handle_no_reports_found: true` : une
+  panne Codecov ne casse pas la CI. Chaque navigateur envoie son rapport sous le même drapeau
+  `frontend` ; Codecov fusionne les uploads d'un même commit.
+- **Configuration** : `codecov.yml` à la racine (validé par l'API Codecov) fixe les seuils par
+  drapeau et rattache les chemins relatifs des lcov (`controllers/…` → `backend/controllers/…`,
+  `src/…` → `frontend/src/…`) à l'arborescence du dépôt.
+- **Badges README** : CI, déploiement test, `backend`, `frontend`, `frontend-unit` et dernière
+  release. Ils reflètent `main` et nécessitent l'application GitHub Codecov + le secret
+  `CODECOV_TOKEN` pour se mettre à jour.
+
+### Workflows annexes
+
+| Workflow | Déclencheur | Effet |
+|---|---|---|
+| `pr-conflict.yml` | `pull_request` vers `main` (`opened`, `synchronize`, `reopened`) | Check « Conflits de fusion » : `git fetch` de `main` et de `refs/pull/<n>/head`, puis `git merge-tree --write-tree --messages`. Code 0 = vert ; code 1 = rouge avec fichiers en conflit dans le résumé du run. Aucun secret. |
+| `issue-triage.yml` | `issues: [opened]` | Assigne l'issue à `vars.TRIAGE_ASSIGNEE` (défaut `BlackAngelTVdev`) et pose le label `triage` (créé s'il manque). Déclencheur `opened` seul : pas de boucle sur `assigned`/`labeled`. Permission `issues: write`. |
+
+À faire côté GitHub (non versionnable) : ajouter le check « Conflits de fusion » aux checks
+requis de la protection de `main`, créer le secret `CODECOV_TOKEN` et l'application Codecov.
+
+---
+
 ## 4. Sécurité de la chaîne
 
 | Risque | Mesure |
@@ -178,5 +215,5 @@ Interdits : `|| true`, `--passWithNoTests`, test supprimé pour passer, `push --
 | `npm run test:ci` | `npm run test:dev` (watch) |
 | `npx vitest run` | `npm run test:unit` (watch) |
 | `npm run build` | idem |
-| `npm run e2e:run` | idem, avec backend `start:e2e` lancé |
+| `npm run e2e:run` | idem, avec backend `start:e2e` lancé ; rapport de couverture E2E dans `frontend/coverage-e2e/` |
 | `npx start-server-and-test e2e:servers 'tcp:localhost:3000\|http://localhost:4173' "npx cypress run --browser firefox --e2e"` | idem avec un navigateur précis, servers gérés |

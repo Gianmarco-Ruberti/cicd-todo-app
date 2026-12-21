@@ -28,7 +28,7 @@ n'est pas "finie".
 | ------------- | ----------------------------------------------------------------------- | ---------------------- |
 | Frontend      | Vue 3, TypeScript, Vite, Pinia, Vue Router, Tailwind CSS 4              | Vue 3.5 / Vite 6 / TS 5.5 |
 | UI            | Headless UI, Heroicons, Tiptap, vee-validate + Yup                      | —                      |
-| Tests front   | Vitest (unit), Cypress (e2e)                                            | Vitest 4 / Cypress 15  |
+| Tests front   | Vitest (unit), Cypress (e2e), couverture E2E (`@cypress/code-coverage` + `vite-plugin-istanbul`) | Vitest 4 / Cypress 15  |
 | Backend       | Node.js, Express 4, CommonJS                                            | Node 22 LTS            |
 | Data          | Sequelize 6 + MySQL (prod/dev), SQLite `:memory:` (tests)               | MySQL `lts`            |
 | Auth          | JWT **RS256** + bcrypt                                                  | —                      |
@@ -153,6 +153,11 @@ toujours lancer depuis `backend/`. En CI, il faut **régénérer la paire** (voi
 > 🧠 `frontend/README.md` mentionne `test:e2e` et `test:e2e:dev` : **ces scripts n'existent pas**.
 > Utilise `e2e:run` / `e2e:open`. Corrige le README si tu passes par là.
 
+> 📊 La couverture E2E (issue #13) est produite par `e2e:serve` / `e2e:run` dans
+> `frontend/coverage-e2e/` (config `.nycrc.json`, ignorée par git). Seul le build `--mode test`
+> est instrumenté : le build de prod et Vitest ne le sont pas. En local, le backend `start:e2e`
+> doit tourner (le build seul ne suffit pas pour `e2e:run`).
+
 ### Documents du rapport (depuis la racine)
 
 | Commande | Effet |
@@ -240,10 +245,10 @@ push / PR
 | 1 | Install     | `npm ci` (`backend/`, `frontend/`)                                    | cache `~/.npm`                   |
 | 2 | Lint        | `npx eslint .` (`backend/`, `frontend/`) + `npx prettier --check src/` (`frontend/`) | 0 erreur ESLint                  |
 | 3 | Typecheck   | `npm run type-check` (`frontend/`)                                    | 0 erreur TS                      |
-| 4 | Tests back  | `npm run test:ci` (`backend/`)                                        | `coverage/` en artefact `backend-coverage` (lcov + cobertura), seuil 75/50/60/75 |
-| 5 | Tests front | `npm run test:ci` (`frontend/`)                                       | `frontend/coverage/` en artefact `frontend-coverage`, seuil 80/75/80/80 |
+| 4 | Tests back  | `npm run test:ci` (`backend/`)                                        | `coverage/` en artefact `backend-coverage` (lcov + cobertura), seuil 75/50/60/75, upload Codecov drapeau `backend` |
+| 5 | Tests front | `npm run test:ci` (`frontend/`)                                       | `frontend/coverage/` en artefact `frontend-coverage`, seuil 80/75/80/80, upload Codecov drapeau `frontend-unit` |
 | 6 | Build front | `npm run build` (`frontend/`)                                         | `frontend/dist/`                 |
-| 7 | E2E         | matrice `[chrome, firefox, edge]` ; `e2e:servers` (backend test + preview) puis `cypress run --browser <navigateur>` | artefact `cypress-<navigateur>` (vidéos + captures d'échec), publié à chaque run |
+| 7 | E2E         | matrice `[chrome, firefox, edge]` ; `e2e:servers` (backend test + preview) puis `cypress run --browser <navigateur>` | 3 suites vertes ; artefact `cypress-<navigateur>` (vidéos + captures d'échec) ; `frontend/coverage-e2e/` en artefact `e2e-coverage-<navigateur>` + upload Codecov drapeau `frontend` (les 3 navigateurs sont fusionnés par Codecov) |
 | 8 | Image       | `docker build` + push GHCR                                            | tag = SHA court + `latest`       |
 | 9 | Deploy      | PM2 (`ecosystem.config.js`) ou conteneur, via SSH                     | healthcheck `/api/todo`          |
 
@@ -269,6 +274,22 @@ push / PR
    versionné vaut `22` et les workflows lisent `node-version: 22`. Raison du passage de 20 à 22 :
    `tar` 8 (correctif de la faille haute, voir `overrides` dans `backend/package.json`) exige
    Node >= 22 ; il ne sert qu'à l'installation (sqlite3/prebuild), jamais au runtime de l'API.
+5. Codecov (issues #13/#14/#15) : ajouter le secret de dépôt `CODECOV_TOKEN` (token d'upload du
+   dépôt sur codecov.io) et installer l'application GitHub Codecov sur le dépôt pour que les
+   badges et le rapport public fonctionnent. `fail_ci_if_error: false` : sans token ou si Codecov
+   est indisponible, l'upload échoue sans casser la CI. La config `codecov.yml` définit les
+   drapeaux `backend` (seuil 75 %), `frontend` (E2E, évolution `auto`) et `frontend-unit`
+   (seuil 80 %), ainsi que les `fixes` de chemins des lcov.
+
+**Workflows annexes (issues #16 et #17)**
+
+- `.github/workflows/pr-conflict.yml` : check « Conflits de fusion » sur `pull_request`
+  (`opened`, `synchronize`, `reopened`) via `git merge-tree --write-tree` ; à ajouter aux checks
+  requis de la protection de `main` (Settings → Branches) pour bloquer un merge en conflit.
+- `.github/workflows/issue-triage.yml` : sur `issues: [opened]`, assigne l'issue à
+  `vars.TRIAGE_ASSIGNEE` (défaut `BlackAngelTVdev`) et pose le label `triage` (créé si absent).
+  Déclencheur `opened` uniquement : les événements `assigned`/`labeled` émis par le workflow ne
+  le relancent pas.
 
 ### 8.2 Pourquoi ces étapes (la partie "justification" du cours)
 
@@ -347,8 +368,19 @@ Une tâche est finie quand :
    de test par défaut sont dans `cypress.config.ts` mais surchargeables par variables
    d'environnement (`E2E_USER_EMAIL`, `E2E_USER_PASSWORD`).
 10. **`.~lock.*` (LibreOffice)** traîne dans `Doc/` : à ignorer/ne pas committer.
-11. **Pas de `.github/workflows/`** : le pipeline est à créer. C'est LE travail du projet, pas un
-    bonus de fin.
+11. **Workflows présents** : `ci.yml` (CI + déploiement test), `deploy-production.yml`
+    (production manuelle), `pr-conflict.yml` (conflits de fusion) et `issue-triage.yml` (triage
+    des issues).
+12. **Couverture E2E (issue #13)** : `vite.config.ts` n'instrumente qu'en `--mode test` hors
+    Vitest (`!process.env.VITEST`) avec `vite-plugin-istanbul` (`forceBuildInstrument: true`) ;
+    `@cypress/code-coverage` écrit `frontend/coverage-e2e/` via `.nycrc.json` (ignoré par git).
+    Sans le binaire Cypress installé (`npx cypress install`) ou sans backend `start:e2e`, les E2E
+    ne tournent pas en local. Node 26 local peut casser `localStorage` dans Vitest : utiliser
+    Node 22 comme la CI.
+13. **Codecov** : les badges du README pointent vers `main` et les drapeaux `backend`,
+    `frontend` (E2E) et `frontend-unit` (Vitest). Sans premier upload sur `main`, ils affichent
+    `unknown`. Le check de conflits et le triage ne nécessitent aucun secret (GITHUB_TOKEN intégré
+    pour le triage).
 
 ---
 

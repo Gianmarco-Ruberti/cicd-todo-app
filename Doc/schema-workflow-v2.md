@@ -23,5 +23,9 @@ flowchart TD
 - Trait plein : étape obligatoire.
 - Pointillé : action manuelle.
 - La même suite Cypress tourne sur Chrome, Firefox et Edge ; un seul échec suffit à bloquer
-  le déploiement.
+  le déploiement. Chaque navigateur envoie sa couverture E2E à Codecov (drapeau `frontend`).
+- Les jobs `Backend` et `Frontend` envoient leur couverture à Codecov (drapeaux `backend` et
+  `frontend-unit`) ; une panne Codecov ne casse pas la CI.
 - La prod n'est jamais déployée automatiquement.
+- Workflows annexes : `pr-conflict.yml` (check « Conflits de fusion » sur les PR vers `main`)
+  et `issue-triage.yml` (assignation + label `triage` à l'ouverture d'une issue).
