@@ -1,0 +1,47 @@
+# Triage automatique des nouvelles issues (issue #17, CdC §7.3.1.f.v).
+#
+# Déclenchement unique : `issues: [opened]`. Les modifications faites par ce
+# workflow (assignation, label) émettent les événements `assigned` et
+# `labeled`, jamais `opened` : le workflow ne peut pas se relancer en boucle.
+#
+# Le compte de triage est configurable par la variable de dépôt
+# TRIAGE_ASSIGNEE (Settings → Variables → Actions) ; à défaut, l'issue est
+# assignée à BlackAngelTVdev. Le label `triage` est créé s'il n'existe pas.
+
+name: Triage des issues
+
+on:
+  issues:
+    types: [opened]
+
+concurrency:
+  group: issue-triage-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+permissions:
+  issues: write
+
+jobs:
+  triage:
+    name: Assigner au triage
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TRIAGE_ASSIGNEE: ${{ vars.TRIAGE_ASSIGNEE || 'BlackAngelTVdev' }}
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+    steps:
+      - name: Assigner l'issue et poser le label de triage
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Issue #${ISSUE_NUMBER} → triage par ${TRIAGE_ASSIGNEE}"
+
+          if ! gh label list --repo "$GITHUB_REPOSITORY" --limit 100 --json name --jq '.[].name' \
+            | grep -Fx 'triage' >/dev/null; then
+            gh label create triage --repo "$GITHUB_REPOSITORY" \
+              --description "Issue en attente de triage" --color "fbca04"
+          fi
+
+          gh issue edit "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" \
+            --add-assignee "$TRIAGE_ASSIGNEE" --add-label triage

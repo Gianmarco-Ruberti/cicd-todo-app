@@ -1,0 +1,82 @@
+# Conflits de fusion sur Pull Request (issue #16, CdC §7.3.1.f.iv).
+#
+# Déclenché à l'ouverture, à la mise à jour (`synchronize`) ou à la réouverture
+# d'une PR vers `main`. Le job rejoue la fusion de `main` dans la branche avec
+# `git merge-tree --write-tree` : aucun fichier de travail n'est modifié, la
+# branche n'est jamais touchée. En cas de conflit, la commande sort en code 1,
+# le check « Conflits de fusion » passe rouge et le résumé du run liste les
+# fichiers en conflit. Aucun secret n'est nécessaire (lecture seule).
+#
+# Pour bloquer le merge : ajouter le check « Conflits de fusion » aux checks
+# requis de la protection de branche `main` (Settings → Branches).
+
+name: Conflits de fusion
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: pr-conflict-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  conflict:
+    name: Conflits de fusion
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE_REF: ${{ github.base_ref }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      # On part de `main` (dépôt de base) puis on récupère la tête de la PR via
+      # la référence `refs/pull/<n>/head`, qui existe aussi pour les forks.
+      - name: Checkout de main
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          fetch-depth: 0
+
+      - name: Tester la fusion de main dans la PR
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          git fetch --no-tags origin "+refs/pull/${PR_NUMBER}/head:refs/remotes/origin/pr-${PR_NUMBER}"
+
+          # merge-tree écrit un arbre de fusion sans toucher au working tree :
+          # code 0 = fusion propre, code 1 = conflit(s), > 1 = erreur Git.
+          set +e
+          output=$(git merge-tree --write-tree --messages \
+            "origin/${BASE_REF}" "origin/pr-${PR_NUMBER}" 2>&1)
+          status=$?
+          set -e
+
+          if [ "$status" -eq 0 ]; then
+            echo "Fusion sans conflit dans ${BASE_REF}."
+            {
+              echo "### Conflits de fusion : aucun"
+              echo "La branche peut être fusionnée dans \`${BASE_REF}\` sans conflit."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          if [ "$status" -eq 1 ]; then
+            echo "::error::Cette PR est en conflit avec ${BASE_REF}. Résolvez les conflits avant de fusionner."
+            {
+              echo "### Conflits de fusion détectés"
+              echo "La branche entre en conflit avec \`${BASE_REF}\` :"
+              echo '```text'
+              printf '%s\n' "$output"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+          echo "::error::Erreur Git pendant le test de fusion (code ${status})."
+          printf '%s\n' "$output"
+          exit "$status"
