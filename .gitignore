@@ -22,6 +22,9 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 coverage/
+# Couverture E2E Cypress (issue #13)
+.nyc_output/
+coverage-e2e/
 
 # Système d'exploitation
 .DS_Store

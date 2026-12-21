@@ -167,6 +167,24 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
+      # Codecov (issue #14) : envoie le lcov backend sous le drapeau `backend`.
+      # Le token vient du secret CODECOV_TOKEN ; `fail_ci_if_error: false`
+      # garantit qu'une panne ou un token absent ne casse pas la CI.
+      # `!cancelled()` : le rapport part aussi quand les tests échouent, car la
+      # couverture est produite avant le contrôle du seuil.
+      - name: Envoyer la couverture backend à Codecov
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@v7
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        with:
+          files: ./backend/coverage/lcov.info
+          flags: backend
+          name: backend
+          disable_search: true
+          fail_ci_if_error: false
+          handle_no_reports_found: true
+
   # ---------------------------------------------------------------------------
   # 2b. Frontend : mêmes principes que le backend, en parallèle de lui.
   # ---------------------------------------------------------------------------
@@ -223,6 +241,21 @@ jobs:
           path: frontend/coverage/
           retention-days: 14
           if-no-files-found: warn
+
+      # Codecov : couverture unitaire Vitest sous le drapeau `frontend-unit`
+      # (la couverture E2E du frontend est envoyée par le job e2e).
+      - name: Envoyer la couverture frontend (Vitest) à Codecov
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@v7
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        with:
+          files: ./frontend/coverage/lcov.info
+          flags: frontend-unit
+          name: frontend-unit
+          disable_search: true
+          fail_ci_if_error: false
+          handle_no_reports_found: true
 
   # 3. Build du bundle : produit une seule fois ici, puis repris par le
   #    déploiement. Il n'a lieu que si le lint et les tests sont verts.
@@ -344,6 +377,34 @@ jobs:
             frontend/cypress/screenshots/
             frontend/cypress/videos/
           retention-days: 7
+          if-no-files-found: warn
+
+      # Couverture E2E (issue #13) : le build de test est instrumenté par
+      # vite-plugin-istanbul et @cypress/code-coverage écrit coverage-e2e/.
+      # Chaque navigateur envoie son rapport sous le même drapeau `frontend` :
+      # Codecov fusionne les uploads d'un même commit.
+      - name: Envoyer la couverture E2E à Codecov
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@v7
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        with:
+          files: ./frontend/coverage-e2e/lcov.info
+          flags: frontend
+          name: e2e-${{ matrix.browser }}
+          disable_search: true
+          fail_ci_if_error: false
+          handle_no_reports_found: true
+
+      # Rapport HTML/lcov téléchargeable en plus de Codecov, même en cas
+      # d'échec des tests E2E.
+      - name: Publier la couverture E2E
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-coverage-${{ matrix.browser }}
+          path: frontend/coverage-e2e/
+          retention-days: 14
           if-no-files-found: warn
 
   # 5. Déploiement de l'environnement de test, sur push vers main uniquement.

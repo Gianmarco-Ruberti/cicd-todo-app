@@ -1,0 +1,9 @@
+{
+  "all": true,
+  "include": ["src/**/*.ts", "src/**/*.vue"],
+  "exclude": ["src/**/*.spec.ts", "src/shared/interfaces/**", "src/shared/**/index.ts"],
+  "extension": [".ts", ".vue"],
+  "temp-dir": ".nyc_output",
+  "report-dir": "coverage-e2e",
+  "reporter": ["lcov", "text", "html"]
+}

@@ -1,0 +1,70 @@
+# Configuration Codecov (issues #13, #14 et #15).
+#
+# Trois drapeaux (flags) séparent les couvertures :
+#   - backend       : tests Jest + Supertest (backend/coverage/lcov.info)
+#   - frontend      : tests E2E Cypress (frontend/coverage-e2e/lcov.info)
+#   - frontend-unit : tests unitaires Vitest (frontend/coverage/lcov.info)
+#
+# Les seuils par drapeau reprennent les cliquets des jobs CI :
+# backend 75 % (coverageThreshold Jest), frontend unitaire 80 % (seuils
+# Vitest). La couverture E2E suit son évolution (target: auto) tant qu'aucun
+# seuil n'a été fixé.
+
+codecov:
+  require_ci_to_pass: true
+
+coverage:
+  precision: 2
+  round: down
+  range: "50...100"
+  status:
+    project: off
+    patch: off
+
+flag_management:
+  default_rules:
+    carryforward: true
+  individual_flags:
+    - name: backend
+      paths:
+        - backend/
+      statuses:
+        - type: project
+          target: 75%
+          threshold: 1%
+        - type: patch
+          target: auto
+          threshold: 5%
+    - name: frontend
+      paths:
+        - frontend/src/
+      statuses:
+        - type: project
+          target: auto
+          threshold: 1%
+        - type: patch
+          target: auto
+          threshold: 5%
+    - name: frontend-unit
+      paths:
+        - frontend/src/
+      statuses:
+        - type: project
+          target: 80%
+          threshold: 1%
+
+# Les lcov de Jest et de Vitest sont relatifs au dossier du projet
+# (`controllers/...`, `src/...`) : on les raccorde à l'arborescence du dépôt.
+fixes:
+  - "app.js::backend/app.js"
+  - "config/::backend/config/"
+  - "controllers/::backend/controllers/"
+  - "middlewares/::backend/middlewares/"
+  - "models/::backend/models/"
+  - "routes/::backend/routes/"
+  - "test/::backend/test/"
+  - "src/::frontend/src/"
+
+comment:
+  layout: "diff, flags, files"
+  require_changes: false
